@@ -340,34 +340,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        _buildHorizontalCalendar(),
+        const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(
-              child: GestureDetector(
-                onTap: () => _showDatePicker(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.calendar_today, size: 16, color: Colors.grey.shade600),
-                      const SizedBox(width: 8),
-                      Text(
-                        _selectedDay != null 
-                            ? '${_selectedDay!.day}/${_selectedDay!.month}/${_selectedDay!.year}'
-                            : 'Today',
-                        style: TextStyle(color: Colors.grey.shade700),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
             _buildTimeButton('AM'),
             const SizedBox(width: 8),
             _buildTimeButton('PM'),
