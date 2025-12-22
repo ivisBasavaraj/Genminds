@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:table_calendar/table_calendar.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/visitor.dart';
 import '../visitors/visitors_provider.dart';
@@ -18,6 +19,13 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String selectedFilter = 'All';
   String selectedTab = 'My Visitors';
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
+  bool isSameDay(DateTime? a, DateTime? b) {
+    if (a == null || b == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
 
   List<Visitor> _filterVisitorsForEmployee(List<Visitor> visitors) {
     switch (selectedFilter) {
@@ -335,22 +343,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         Row(
           children: [
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_today, size: 16, color: Colors.grey.shade600),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Today',
-                      style: TextStyle(color: Colors.grey.shade700),
-                    ),
-                  ],
+              child: GestureDetector(
+                onTap: () => _showDatePicker(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_today, size: 16, color: Colors.grey.shade600),
+                      const SizedBox(width: 8),
+                      Text(
+                        _selectedDay != null 
+                            ? '${_selectedDay!.day}/${_selectedDay!.month}/${_selectedDay!.year}'
+                            : 'Today',
+                        style: TextStyle(color: Colors.grey.shade700),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1333,6 +1346,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
+  void _showDatePicker(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDay ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+    );
+    if (picked != null && picked != _selectedDay) {
+      setState(() {
+        _selectedDay = picked;
+      });
+    }
+  }
+
   void _showInviteVisitorModal(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -1471,6 +1498,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   List<Widget> _buildScheduleContent(List<Visitor> visitors) {
     return [
+      _buildHorizontalCalendar(),
+      const SizedBox(height: 20),
       _buildScheduleHeader(visitors.length),
       const SizedBox(height: 20),
       _buildAppointmentTimeline(visitors),
@@ -1723,7 +1752,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             shape: BoxShape.circle,
           ),
         ),
-        headerStyle: const HeaderStyle(
+        headerStyle: HeaderStyle(
           formatButtonVisible: false,
           titleCentered: true,
           leftChevronIcon: Icon(Icons.chevron_left, color: Colors.blue),
@@ -1742,6 +1771,76 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         },
       ),
     );
+  }
+
+  Widget _buildHorizontalCalendar() {
+    final today = DateTime.now();
+    final dates = List.generate(7, (index) => today.add(Duration(days: index)));
+    
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: dates.map((date) {
+          final isSelected = _selectedDay != null && isSameDay(_selectedDay, date);
+          final isToday = isSameDay(date, today);
+          
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedDay = date;
+              });
+            },
+            child: Column(
+              children: [
+                Text(
+                  _getMonthName(date.month).toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${date.day}',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected || isToday ? const Color(0xFF8B5CF6) : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _getDayName(date.weekday).toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  String _getMonthName(int month) {
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    return months[month - 1];
+  }
+
+  String _getDayName(int weekday) {
+    const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    return days[weekday - 1];
   }
 
   Widget _buildScheduleHeader(int totalAppointments) {

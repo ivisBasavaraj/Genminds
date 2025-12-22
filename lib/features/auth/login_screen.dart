@@ -66,7 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       
                       // App Title
                       const Text(
-                        'VisitorGuard',
+                        'GenMindz',
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
