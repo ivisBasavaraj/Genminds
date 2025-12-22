@@ -24,58 +24,98 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final notifications = ref.watch(filteredNotificationsProvider);
+    final notifications = ref.watch(notificationsProvider);
+    final unreadCount = notifications.where((n) => !n.isRead).length;
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Row(
+          children: [
+            const Text('Notifications'),
+            if (unreadCount > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '$unreadCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
         backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textLight,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            onPressed: () => _markAllAsRead(ref),
+            icon: const Icon(Icons.done_all),
+            tooltip: 'Mark all as read',
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white.withOpacity(0.7),
+          indicatorColor: Colors.white,
           isScrollable: true,
-          labelColor: AppColors.textLight,
-          unselectedLabelColor: AppColors.textLight.withOpacity(0.7),
-          indicatorColor: AppColors.textLight,
-          tabs: const [
-            Tab(text: 'All'),
-            Tab(text: 'Arrivals'),
-            Tab(text: 'Approvals'),
-            Tab(text: 'Alerts'),
+          tabs: [
+            Tab(text: 'All (${notifications.length})'),
+            Tab(text: 'Arrivals (${_getFilteredCount(notifications, NotificationType.arrival)})'),
+            Tab(text: 'Approvals (${_getFilteredCount(notifications, NotificationType.approval)})'),
+            Tab(text: 'Alerts (${_getFilteredCount(notifications, NotificationType.alert)})'),
           ],
-          onTap: (index) => _onTabChanged(index),
         ),
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-        ),
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            _buildNotificationsList(notifications),
-            _buildNotificationsList(notifications),
-            _buildNotificationsList(notifications),
-            _buildNotificationsList(notifications),
-          ],
-        ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildNotificationsList(notifications),
+          _buildNotificationsList(_filterByType(notifications, NotificationType.arrival)),
+          _buildNotificationsList(_filterByType(notifications, NotificationType.approval)),
+          _buildNotificationsList(_filterByType(notifications, NotificationType.alert)),
+        ],
       ),
     );
   }
 
   Widget _buildNotificationsList(List<AppNotification> notifications) {
     if (notifications.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.notifications_none, size: 64, color: Colors.black54),
-            SizedBox(height: 16),
-            Text('No notifications', style: TextStyle(color: Colors.black54)),
+            Icon(
+              Icons.notifications_none,
+              size: 64,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No notifications',
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'You\'re all caught up!',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade500,
+              ),
+            ),
           ],
         ),
       );
@@ -84,29 +124,37 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: notifications.length,
-      itemBuilder: (context, index) => NotificationCard(
-        notification: notifications[index],
-      ),
+      itemBuilder: (context, index) {
+        return NotificationCard(
+          notification: notifications[index],
+          onTap: () => _markAsRead(ref, notifications[index]),
+        );
+      },
     );
   }
 
-  void _onTabChanged(int index) {
-    NotificationType? filter;
-    switch (index) {
-      case 0:
-        filter = null;
-        break;
-      case 1:
-        filter = NotificationType.arrival;
-        break;
-      case 2:
-        filter = NotificationType.approval;
-        break;
-      case 3:
-        filter = NotificationType.alert;
-        break;
+  List<AppNotification> _filterByType(List<AppNotification> notifications, NotificationType type) {
+    return notifications.where((n) => n.type == type).toList();
+  }
+
+  int _getFilteredCount(List<AppNotification> notifications, NotificationType type) {
+    return notifications.where((n) => n.type == type).length;
+  }
+
+  void _markAsRead(WidgetRef ref, AppNotification notification) {
+    if (!notification.isRead) {
+      ref.read(notificationsProvider.notifier).markAsRead(notification.id);
     }
-    ref.read(selectedNotificationTypeProvider.notifier).state = filter;
+  }
+
+  void _markAllAsRead(WidgetRef ref) {
+    ref.read(notificationsProvider.notifier).markAllAsRead();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('All notifications marked as read'),
+        backgroundColor: AppColors.checkedIn,
+      ),
+    );
   }
 
   @override

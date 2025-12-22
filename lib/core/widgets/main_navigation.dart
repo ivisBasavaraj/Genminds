@@ -2,16 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_provider.dart';
+import '../../features/dashboard/widgets/invite_visitor_modal.dart';
 import '../../models/user.dart';
-import '../constants/app_colors.dart';
 
-class MainNavigation extends ConsumerWidget {
+class MainNavigation extends ConsumerStatefulWidget {
   final Widget child;
 
   const MainNavigation({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainNavigation> createState() => _MainNavigationState();
+}
+
+class _MainNavigationState extends ConsumerState<MainNavigation> {
+
+  @override
+  Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final user = authState.user;
 
@@ -20,7 +26,7 @@ class MainNavigation extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: child,
+      body: widget.child,
       bottomNavigationBar: _buildBottomNavigation(context, user.role),
       floatingActionButton: _buildFloatingActionButton(context, user.role),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
@@ -59,7 +65,6 @@ class MainNavigation extends ConsumerWidget {
   }
 
   Widget _buildNavItem(IconData icon, String label, int targetIndex, BuildContext context, UserRole role) {
-    final currentIndex = _getCurrentIndex(context, role);
     final isSelected = _isNavItemSelected(label, context, role);
     
     return GestureDetector(
@@ -119,7 +124,7 @@ class MainNavigation extends ConsumerWidget {
         context.go('/profile');
         break;
       case 'Exit':
-        context.go('/');
+        _showLogoutDialog(context, ref);
         break;
     }
   }
@@ -147,6 +152,7 @@ class MainNavigation extends ConsumerWidget {
             context.go('/scanner');
           } else {
             // Open invite modal for employees
+            _showInviteVisitorModal(context);
           }
         },
         backgroundColor: Colors.transparent,
@@ -214,5 +220,38 @@ class MainNavigation extends ConsumerWidget {
           break;
       }
     }
+  }
+
+  void _showInviteVisitorModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => const InviteVisitorModal(),
+    );
+  }
+
+  void _showLogoutDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              ref.read(authProvider.notifier).logout();
+              Navigator.pop(context);
+              context.go('/');
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Logout', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 }

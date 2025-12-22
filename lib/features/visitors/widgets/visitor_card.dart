@@ -12,127 +12,147 @@ class VisitorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => context.push('/visitor-detail/${visitor.id}', extra: visitor),
-      child: Card(
+      child: Container(
         margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              _buildAvatar(),
-              const SizedBox(width: 16),
-              Expanded(child: _buildVisitorInfo()),
-              _buildStatusBadge(),
-            ],
-          ),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: _getStatusColor(visitor.status).withOpacity(0.1),
+                  child: Text(
+                    visitor.name.substring(0, 1).toUpperCase(),
+                    style: TextStyle(
+                      color: _getStatusColor(visitor.status),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        visitor.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${visitor.department} • ${visitor.host}',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _buildStatusBadge(visitor.status),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _buildInfoRow(Icons.business, visitor.purpose),
+            const SizedBox(height: 6),
+            _buildInfoRow(Icons.access_time, _formatTime(visitor.visitTime)),
+            const SizedBox(height: 6),
+            _buildInfoRow(Icons.phone, visitor.phone),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildAvatar() {
-    return CircleAvatar(
-      radius: 24,
-      backgroundColor: AppColors.primary.withOpacity(0.1),
-      child: Text(
-        visitor.name.substring(0, 1).toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.primary,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildVisitorInfo() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildInfoRow(IconData icon, String text) {
+    return Row(
       children: [
-        Text(
-          visitor.name,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.black,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Host: ${visitor.host}',
-          style: const TextStyle(color: Colors.black54),
-        ),
-        Text(
-          'Dept: ${visitor.department}',
-          style: const TextStyle(color: Colors.black54),
-        ),
-        Text(
-          visitor.purpose,
-          style: const TextStyle(color: Colors.black54),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          _formatTime(visitor.visitTime),
-          style: const TextStyle(
-            color: Colors.black54,
-            fontSize: 12,
+        Icon(icon, size: 16, color: AppColors.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.black54,
+              fontSize: 14,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildStatusBadge() {
-    Color color;
-    String text;
+  Widget _buildStatusBadge(VisitorStatus status) {
+    Color color = _getStatusColor(status);
+    String text = _getStatusText(status);
     
-    switch (visitor.status) {
-      case VisitorStatus.pending:
-        color = AppColors.pending;
-        text = 'Pending';
-        break;
-      case VisitorStatus.approved:
-        color = AppColors.approved;
-        text = 'Approved';
-        break;
-      case VisitorStatus.checkedIn:
-        color = AppColors.checkedIn;
-        text = 'Checked-in';
-        break;
-      case VisitorStatus.overstay:
-        color = AppColors.overstay;
-        text = 'Overstay';
-        break;
-    }
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color),
       ),
       child: Text(
         text,
         style: TextStyle(
           color: color,
+          fontWeight: FontWeight.w600,
           fontSize: 12,
-          fontWeight: FontWeight.bold,
         ),
       ),
     );
   }
 
-  String _formatTime(DateTime time) {
-    final now = DateTime.now();
-    final difference = time.difference(now);
-    
-    if (difference.isNegative) {
-      final hours = (-difference.inHours);
-      final minutes = (-difference.inMinutes) % 60;
-      return '${hours}h ${minutes}m ago';
-    } else {
-      final hours = difference.inHours;
-      final minutes = difference.inMinutes % 60;
-      return 'in ${hours}h ${minutes}m';
+  Color _getStatusColor(VisitorStatus status) {
+    switch (status) {
+      case VisitorStatus.pending:
+        return AppColors.pending;
+      case VisitorStatus.approved:
+        return AppColors.approved;
+      case VisitorStatus.checkedIn:
+        return AppColors.checkedIn;
+      case VisitorStatus.overstay:
+        return AppColors.overstay;
     }
+  }
+
+  String _getStatusText(VisitorStatus status) {
+    switch (status) {
+      case VisitorStatus.pending:
+        return 'Pending';
+      case VisitorStatus.approved:
+        return 'Approved';
+      case VisitorStatus.checkedIn:
+        return 'Checked In';
+      case VisitorStatus.overstay:
+        return 'Overstay';
+    }
+  }
+
+  String _formatTime(DateTime dateTime) {
+    final hour = dateTime.hour;
+    final minute = dateTime.minute;
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+    return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
   }
 }
